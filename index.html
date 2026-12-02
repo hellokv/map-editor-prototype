@@ -5180,6 +5180,13 @@
       return best;
     }
 
+    // Inside a closed area only a press right on a segment picks or bends it,
+    // so a small area, all of it near its edges, can still be picked to fill.
+    const AREA_SEGMENT_REACH = 4;
+    const segmentReachAt = (s) => {
+      const reach = Number(segmentDistanceInput.value);
+      return areaAt(computeAreas(), s.x, s.y) ? Math.min(AREA_SEGMENT_REACH, reach) : reach;
+    };
     function segmentAt(sx, sy) {
       const hit = segmentHit(sx, sy);
       return hit && { path: hit.path, segment: hit.segment };
@@ -13015,7 +13022,7 @@
         return;
       }
       const hit = pathTools.hidden || addTarget(s)?.connect ? null : pointAt(s.x, s.y);
-      const handle = !hit && tool === 'select' && !pathTools.hidden ? segmentHit(s.x, s.y) : null;
+      const handle = !hit && tool === 'select' && !pathTools.hidden ? segmentHit(s.x, s.y, segmentReachAt(s)) : null;
       const p = toBackground(s.x, s.y);
       // With Shift in the cursor tool, a click adds to or removes from the
       // selection; a drag still moves or bends as usual.
@@ -13563,7 +13570,8 @@
           if (crossing) askAboutCrossings(drawn, crossing.point);
         } else {
           const area = tool === 'select' ? areaAt(computeAreas(), s.x, s.y) : null;
-          selected = segmentAt(s.x, s.y) ?? (area && { path: area.path, area: area.points });
+          const hit = segmentHit(s.x, s.y, segmentReachAt(s));
+          selected = (hit && { path: hit.path, segment: hit.segment }) ?? (area && { path: area.path, area: area.points });
         }
       }
       draw();
@@ -15351,12 +15359,13 @@
       for (const t of canvasTilt?.angle ? [1, 0.75, 0.5, 0.25, 0] : [0]) {
         for (const part of parts) {
           const q = liftMatrix(partLift(part) * view.scale * t).inverse().transformPoint(new DOMPoint(s.x, s.y));
-          if (insidePolygon(partPolygon(part), toBackground(q.x, q.y))) return part;
+          if (insideRing(partPolygon(part), toBackground(q.x, q.y))) return part;
         }
       }
       return null;
     }
-    function insidePolygon(poly, p) {
+    // As insidePolygon, for a ring of [x, y] pairs.
+    function insideRing(poly, p) {
       let inside = false;
       poly.forEach((a, i) => {
         const b = poly[(i + 1) % poly.length];

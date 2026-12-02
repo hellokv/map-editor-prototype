@@ -9842,8 +9842,7 @@
       const points = selectedPointsList();
       intersectionField.hidden = points.length === 0;
       intersectionToggle.checked = points.length > 0 && points.every((point) => point.intersection);
-      deleteBendButton.hidden = selectedSegments.length === 0;
-      deleteBendButton.disabled = !selectedSegments.some((item) => item.segment[2]);
+      deleteBendButton.hidden = !selectedSegments.some((item) => item.segment[2]);
       fillAreaField.hidden = !selected?.area;
       fillAreaToggle.checked = !!selected?.area && fills.some((fill) => samePoints(fill, selected.area));
       const fill = selectedFill();
